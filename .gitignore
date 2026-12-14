@@ -1,0 +1,11 @@
+# dependencies and build output
+node_modules
+.next
+out
+*.tsbuildinfo
+
+# local settings and secrets: never commit
+.vercel
+.env*
+!.env.example
+.claude
