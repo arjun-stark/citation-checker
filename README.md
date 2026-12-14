@@ -6,6 +6,7 @@ Exact matches are verified automatically; everything else goes to a person. The 
 "correct", and it never rejects a filing.
 
 **Live prototype:** https://citation-checker-demo.vercel.app
+**Source code:** https://github.com/arjun-stark/citation-checker
 **Test logins:** shown on the sign-in page of the live prototype, and listed in the team's submission document.
 They are not stored in this repository.
 
