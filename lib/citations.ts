@@ -50,7 +50,11 @@ export const STATUS_HELP: Record<CheckStatus, string> = {
 
 /* ------------------------------------------------------------ extraction */
 
-const REPORTER = String.raw`N\.\s?E\.(?:\s?[23]d)?|Ind\.\s?App\.|Ind\.|U\.\s?S\.|S\.\s?Ct\.|L\.\s?Ed\.\s?2d|F\.\s?Supp\.(?:\s?[23]d)?|F\.(?:\s?(?:2d|3d|4th))?`;
+// Indiana reporters first, then the other regional and federal reporters: a fake citation to an
+// out-of-state reporter must still be extracted, or it would be silently skipped.
+const REPORTER = String.raw`N\.\s?E\.(?:\s?[23]d)?|Ind\.\s?App\.|Ind\.|U\.\s?S\.|S\.\s?Ct\.|L\.\s?Ed\.\s?2d|F\.\s?Supp\.(?:\s?[23]d)?|F\.\s?App'x|F\.(?:\s?(?:2d|3d|4th))?|N\.\s?W\.(?:\s?2d)?|S\.\s?W\.(?:\s?[23]d)?|S\.\s?E\.(?:\s?2d)?|So\.(?:\s?[23]d)?|A\.(?:\s?[23]d)?|P\.(?:\s?[23]d)?|Ill\.\s?App\.\s?3d|Ill\.\s?2d|Cal\.\s?Rptr\.(?:\s?[23]d)?|Mass\.\s?App\.\s?Ct\.|Mass\.`;
+/** Westlaw-only citations ("2024 WL 3381902"): free sources can't look these up. */
+const WL_RE = /\b(\d{4})\s+WL\s+(\d{3,9})\b(?:\s*,\s*at\s*\*\d+)?(?:\s*\(([^()]{0,60}?)\))?/g;
 const CASE_RE = new RegExp(
   String.raw`\b(\d{1,4})\s+(${REPORTER})\s+(\d{1,5})(?:\s*,\s*\d{1,5}(?:\s*[-–]\s*\d{1,5})?)?(?:\s*\(([^()]{0,40}?)\s*(\d{4})\))?`,
   "g"
@@ -130,8 +134,22 @@ function distinctive(party: string) {
  * Fuzzy case-name comparison, tolerant of Bluebook abbreviations ("Ins. Co." vs "Insurance
  * Company"). Matches when each cited party shares a distinctive word with the source name.
  */
+/** Same word, allowing one typo in longer names ("Bowers" for "Bower", "Myslewy" for "Mysliwy"). */
+function closeWord(a: string, b: string) {
+  if (a === b) return true;
+  if (Math.min(a.length, b.length) < 5 || Math.abs(a.length - b.length) > 1) return false;
+  let i = 0, j = 0, edits = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) { i++; j++; continue; }
+    if (++edits > 1) return false;
+    if (a.length > b.length) i++; else if (b.length > a.length) j++; else { i++; j++; }
+  }
+  return edits + (a.length - i) + (b.length - j) <= 1;
+}
+
 export function namesMatch(cited: string, source: string) {
-  const src = new Set(normName(source).split(" "));
+  const srcWords = normName(source).split(" ");
+  const src = { has: (t: string) => srcWords.some((w) => closeWord(t, w)) };
   const parties = cited.split(/\s+v\.?\s+/i);
   if (parties.length < 2) return distinctive(cited).some((t) => src.has(t));
   return parties.every((p) => {
@@ -235,7 +253,7 @@ export async function checkFiling(text: string): Promise<CitationResult[]> {
       if (caseName && !namesMatch(caseName, rec.name))
         out.push({ ...base, status: "name_mismatch", source: "Reference index", matched: label,
           reason: `This citation belongs to ${rec.name}, not "${caseName}".` });
-      else if (year && year !== rec.year)
+      else if (year && Math.abs(Number(year) - Number(rec.year)) > 1) // decision vs. reporter year can differ by one
         out.push({ ...base, status: "year_mismatch", source: "Reference index", matched: label,
           reason: `Case found, but it was decided in ${rec.year}, not ${year}.` });
       else out.push({ ...base, status: "cleared", source: "Reference index", matched: label, reason: "Exact match found." });
@@ -268,6 +286,17 @@ export async function checkFiling(text: string): Promise<CitationResult[]> {
     } else {
       out.push({ ...p, source: "CourtListener", lookupError: !!live.error, reason: live.error ?? `CourtListener could not check this citation (status ${hit.status}).` });
     }
+  }
+
+  // 2b. Westlaw-only citations: always go to a person.
+  for (const m of text.matchAll(WL_RE)) {
+    const start = m.index!;
+    const before = text.slice(Math.max(0, start - 220), start);
+    out.push({
+      kind: "case", raw: m[0], start, end: start + m[0].length, key: `${m[1]} WL ${m[2]}`,
+      caseName: findCaseName(before), year: m[1], status: "not_checked", source: "Not checked",
+      reason: "Westlaw-only citation (unpublished or not yet in a reporter). Free sources can't look these up; check it on Westlaw.",
+    });
   }
 
   // 3. Statutes.
@@ -305,6 +334,11 @@ export function researchLinks(c: CitationResult): { label: string; href: string 
   const q = encodeURIComponent(c.key);
   if (c.kind === "case") {
     const [vol, rep, page] = c.key.split(" ");
+    if (rep === "WL")
+      return [
+        { label: "Westlaw", href: `https://1.next.westlaw.com/Link/Document/FullText?findType=Y&cite=${q}` },
+        { label: "Lexis+", href: `https://advance.lexis.com/search/?pdsearchterms=${q}` },
+      ];
     return [
       { label: "CourtListener", href: c.sourceUrl ?? `https://www.courtlistener.com/c/${encodeURIComponent(rep)}/${vol}/${page}/` },
       { label: "Westlaw", href: `https://1.next.westlaw.com/Link/Document/FullText?findType=Y&cite=${q}` },

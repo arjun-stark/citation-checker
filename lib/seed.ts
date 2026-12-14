@@ -22,11 +22,11 @@ export function demoPassword(role: "admin" | "staff"): string {
 }
 
 export const DEMO_USERS = [
-  { username: "admin", name: "Court Technology Admin", title: "Office of Court Technology", role: "admin" as const, password: demoPassword("admin") },
-  { username: "drivera", name: "Dana Rivera", title: "Clerk", role: "staff" as const, password: demoPassword("staff") },
-  { username: "mchen", name: "Morgan Chen", title: "Law Clerk", role: "staff" as const, password: demoPassword("staff") },
-  { username: "jokafor", name: "Jordan Okafor", title: "Protection Order Specialist", role: "staff" as const, password: demoPassword("staff") },
-  { username: "mlopez", name: "Hon. Maria Lopez", title: "Magistrate", role: "staff" as const, password: demoPassword("staff") },
+  { username: "admin", name: "Court Technology Admin", title: "Office of Court Technology", role: "admin" as const, get password() { return demoPassword("admin"); } },
+  { username: "drivera", name: "Dana Rivera", title: "Clerk", role: "staff" as const, get password() { return demoPassword("staff"); } },
+  { username: "mchen", name: "Morgan Chen", title: "Law Clerk", role: "staff" as const, get password() { return demoPassword("staff"); } },
+  { username: "jokafor", name: "Jordan Okafor", title: "Protection Order Specialist", role: "staff" as const, get password() { return demoPassword("staff"); } },
+  { username: "mlopez", name: "Hon. Maria Lopez", title: "Magistrate", role: "staff" as const, get password() { return demoPassword("staff"); } },
 ];
 
 /** Accounts added by the v3 migration to sites seeded before they existed. */

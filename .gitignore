@@ -9,3 +9,6 @@ out
 .env*
 !.env.example
 .claude
+
+# evaluation build output
+eval/.out
