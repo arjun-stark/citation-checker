@@ -26,6 +26,11 @@ async function main() {
   const rows: Row[] = [];
   for (const f of TEST_SET) {
     const cites = await checkFiling(f.text);
+    const failed = cites.find((c) => c.lookupError);
+    if (failed) {
+      console.error(`Live lookup failed (${failed.reason}) — no results written. Check COURTLISTENER_API_TOKEN.`);
+      process.exit(1);
+    }
     const used = new Set<string>();
     for (const l of f.labels) {
       const c = cites.find((x) => !used.has(x.id) && matches(l, x));
