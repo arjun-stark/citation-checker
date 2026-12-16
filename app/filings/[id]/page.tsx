@@ -5,6 +5,8 @@ import { activeReviewer, audit, getAudit, getFiling, openFiling, updateFiling, t
 import { liveLookupEnabled, researchLinks, STATUS_HELP, STATUS_LABEL, type CheckStatus, type CitationResult } from "@/lib/citations";
 import { completeReview, recordDecision, releaseReview, reopenReview, rerunCheck } from "../../actions";
 import { ago, fmt, Footer, TopBar } from "../../components";
+import { PetitionView } from "./petition";
+import { FilingTabs } from "./tabs";
 
 export const dynamic = "force-dynamic";
 
@@ -46,8 +48,15 @@ function Highlighted({ text, cites }: { text: string; cites: CitationResult[] })
   return <div className="doc">{parts}</div>;
 }
 
-export default async function FilingPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function FilingPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ view?: string }>;
+}) {
   const { id } = await params;
+  const { view } = await searchParams;
   const { user, session } = await requireUser();
   const found = await getFiling(id);
   if (!found) notFound();
@@ -120,6 +129,10 @@ export default async function FilingPage({ params }: { params: Promise<{ id: str
           </div>
         )}
 
+        <FilingTabs
+          initial={view === "petition" ? "petition" : "check"}
+          petition={<PetitionView text={s.text} cites={s.citations} />}
+          check={<>
         <div className="grid grid-4">
           <div className="card stat"><div className="n">{s.citations.length}</div><div className="l">Citations found in the filing</div></div>
           <div className="card stat"><div className="n" style={{ color: "var(--ok)" }}>{cleared.length}</div><div className="l">Verified: exact match in a legal source</div></div>
@@ -246,6 +259,8 @@ export default async function FilingPage({ params }: { params: Promise<{ id: str
             </div>
           </section>
         </div>
+          </>}
+        />
       </main>
       <Footer />
     </>
