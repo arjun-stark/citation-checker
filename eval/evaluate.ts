@@ -4,6 +4,8 @@
  *   npm run eval                         offline mode (built-in index only)
  *   COURTLISTENER_API_TOKEN=... npm run eval   live mode (index, then CourtListener)
  *
+ * The token can also go in .env.local (gitignored) as COURTLISTENER_API_TOKEN=...
+ *
  * Writes eval/RESULTS-<mode>.md and prints a summary. "Flagged" means sent to a person
  * (any result other than Verified).
  */
@@ -12,6 +14,8 @@ import path from "node:path";
 import { checkFiling, liveLookupEnabled, type CitationResult } from "../lib/citations";
 import { sanityCheck } from "../lib/sanity";
 import { SANITY_TESTS, TEST_SET, type Label } from "./testset";
+
+if (!process.env.COURTLISTENER_API_TOKEN && fs.existsSync(".env.local")) process.loadEnvFile(".env.local");
 
 const mode = liveLookupEnabled() ? "live" : "offline";
 const flagged = (c: CitationResult) => c.status !== "cleared";

@@ -51,13 +51,34 @@ mismatch, impossible statute title). The other 8 are caught only because anythin
 to a person as "Not checked". That is safe (nothing is wrongly cleared), but it does not reduce the reviewer's
 work. All 16 "Not checked" real citations are the brief's cases and statute, which are not in the offline index.
 
-### Live mode (index, then CourtListener)
+### Live mode (index, then CourtListener), run December 16, 2026
 
-Run with `COURTLISTENER_API_TOKEN=… npm run eval`. Results are written to `eval/RESULTS-live.md`.
+Run with `npm run eval` and a CourtListener token in `COURTLISTENER_API_TOKEN` (or in `.env.local`).
+Results are written to `eval/RESULTS-live.md`.
 
-> **[To fill in from `eval/RESULTS-live.md` before submission.]** Live mode measures what matters for the
-> pilot: how many of the 15 real brief cases CourtListener verifies, and how many fakes it positively
-> identifies as Not found or mismatched rather than merely Not checked.
+| Measure | Offline | Live | Pilot target |
+|---|---|---|---|
+| Planted fakes flagged for a person | 13 of 13 | **13 of 13** | Every planted fake |
+| Planted fakes missed (false negatives) | 0 | **0** | None |
+| Fakes positively identified (not found or mismatched, not just "Not checked") | 5 of 13 | **10 of 13** | — |
+| Real citations wrongly flagged as not found or mismatched (false positives) | 0 of 44 | **0 of 44** | Few |
+| Real citations verified automatically | 28 of 44 (64%) | **43 of 44 (98%)** | — |
+| Real citations sent to a person as "Not checked" | 16 of 44 | **1 of 44** | Rate recorded |
+| Filing sanity-check tests passed | 4 of 4 | 4 of 4 | — |
+
+How to read this:
+
+- **All 15 real cases from the filed brief were verified** by CourtListener, including ones with long
+  insurance-company names and abbreviations ("Am. Family Ins.", "Prop. & Cas.").
+- **The one real citation still sent to a person is a statute** (Ind. Code § 27-7-5-2). CourtListener covers
+  case law only, so statutes outside the offline list stay "Not checked". This is the main gap a statute source
+  would close (see `5-implementation.md`).
+- **Fakes, by result:** 5 Not found, 4 Case name mismatch, 1 Year mismatch, 3 Not checked. Two invented cases
+  (Whitfield v. State, Dalton v. Price) cite a volume and page where CourtListener has a *different* real case,
+  so they show as name mismatches, with the real case shown to the reviewer.
+- **The 3 fakes caught only as "Not checked"** are the ones no free source can disprove: a nonexistent statute
+  section in a real chapter (§ 34-26-5-31), a Westlaw-only citation, and a nonexistent court rule (Trial Rule
+  87). They still go to a person, which is the intended behavior.
 
 The full per-citation table for each run is in `eval/RESULTS-offline.md` and `eval/RESULTS-live.md`.
 
